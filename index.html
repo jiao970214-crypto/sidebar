@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>教学交付</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, sans-serif; background: #f7f8fa; min-height: 100vh; padding: 12px; }
+        .header { background: linear-gradient(135deg, #07c160 0%, #06ad56 100%); color: #fff; padding: 20px 16px; border-radius: 12px; margin-bottom: 12px; }
+        .header-title { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+        .header-desc { font-size: 13px; opacity: 0.9; }
+        .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        .student-item { padding: 14px; background: #f9f9f9; border-radius: 10px; margin-bottom: 10px; }
+        .student-item:last-child { margin-bottom: 0; }
+        .student-id { color: #666; font-size: 13px; background: #e8f5e9; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 8px; }
+        .class-name { font-size: 16px; font-weight: 600; color: #333; margin-bottom: 8px; }
+        .info-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .info-tag { font-size: 12px; color: #666; background: #f5f5f5; padding: 4px 10px; border-radius: 20px; }
+        .delivery-section { border-top: 1px solid #eee; padding-top: 12px; margin-top: 8px; }
+        .delivery-label { font-size: 12px; color: #999; margin-bottom: 6px; }
+        .delivery-content { font-size: 14px; color: #333; line-height: 1.6; }
+        .footer { text-align: center; padding: 20px; color: #bbb; font-size: 12px; }
+        .empty { text-align: center; padding: 60px 20px; color: #999; }
+        .input-area { padding: 12px 0; }
+        .input-area input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; }
+        .btn { display: block; width: 100%; padding: 12px; margin-top: 12px; background: #07c160; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; }
+        .btn:active { opacity: 0.9; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="header">
+            <div class="header-title">教学交付</div>
+            <div class="header-desc">查看学员班级及课程交付信息</div>
+        </div>
+        <div class="card">
+            <div class="input-area">
+                <input type="text" id="descInput" placeholder="输入学员描述（如：S115171-S51406）" />
+            </div>
+            <button class="btn" onclick="search()">查询</button>
+        </div>
+        <div id="result"></div>
+    </div>
+     <script>
+        var studentClassMap = {
+            'S115171': '回龙观-A2',
+            'S51406': '奥森-C10',
+            'S123785': '天竺-9',
+            'S93582': '奥森-A3',
+            'S88650': '天竺-9',
+            'S114457': '林奥-2',
+            'S110824': '望京-4',
+            'S71547': '清河-A5',
+            'S131606': '枫蓝国际-A2',
+            'S78869': '望京-2'
+        };
+        var classDeliveryMap = {
+            '回龙观-A2': { age: '4-5岁', category: '体能', time: '周日09:00', semester: '25秋', content: '秋季体能课程' },
+            '奥森-C10': { age: '8-10岁', category: '跑酷中级', time: '周日09:00', semester: '25秋', content: '中级跑酷课程' },
+            '天竺-9': { age: '7-9岁', category: '体能', time: '周日09:00', semester: '25秋', content: '秋季体能课程' },
+            '奥森-A3': { age: '5-6岁', category: '体能', time: '周日09:00', semester: '25秋', content: '秋季体能课程' },
+            '林奥-2': { age: '3-4岁', category: '体能', time: '周日09:00', semester: '25秋', content: '幼儿体能课程' },
+            '望京-4': { age: '8-10岁', category: '跑酷中级', time: '周日09:00', semester: '25秋', content: '中级跑酷课程' },
+            '清河-A5': { age: '6-7岁', category: '体能', time: '周日09:00', semester: '25秋', content: '秋季体能课程' },
+            '枫蓝国际-A2': { age: '5-6岁', category: '体能', time: '周日09:00', semester: '25秋', content: '秋季体能课程' },
+            '望京-2': { age: '6-7岁', category: '体能', time: '周日09:00', semester: '25秋', content: '秋季体能课程' }
+        };
+        function parseStudentIds(desc) {
+            if (!desc) return [];
+            var matches = desc.match(/s\d+/gi);
+            return matches ? Array.from(new Set(matches.map(function(s){return s.toUpperCase()}))) : [];
+        }
+        function getClassInfo(studentId) {
+            var className = studentClassMap[studentId];
+            if (!className) return null;
+            var delivery = classDeliveryMap[className];
+            return { studentId: studentId, className: className, age: delivery.age, category: delivery.category, time: delivery.time, semester: delivery.semester, content: delivery.content };
+        }
+        function render(studentIds) {
+            var result = document.getElementById('result');
+            if (!studentIds || studentIds.length === 0) {
+                result.innerHTML = '<div class="empty">未找到学员信息，请输入正确的学号</div>';
+                return;
+            }
+            var list = studentIds.map(function(id){return getClassInfo(id)}).filter(function(info){return info !== null});
+            if (list.length === 0) {
+                result.innerHTML = '<div class="empty">未匹配到班级信息</div>';
+                return;
+            }
+            var html = '';
+            list.forEach(function(info) {
+                html += '<div class="card"><div class="student-item"><div class="student-id">' + info.studentId + '</div><div class="class-name">' + info.className + '</div><div class="info-tags"><span class="info-tag">' + info.age + '</span><span class="info-tag">' + info.category + '</span><span class="info-tag">' + info.time + '</span><span class="info-tag">' + info.semester + '</span></div><div class="delivery-section"><div class="delivery-label">📦 交付内容</div><div class="delivery-content">' + info.content + '</div></div></div></div>';
+            });
+            html += '<div class="footer">共 ' + list.length + ' 个学员</div>';
+            result.innerHTML = html;
+        }
+        function search() {
+            var desc = document.getElementById('descInput').value;
+            var ids = parseStudentIds(desc);
+            render(ids);
+        }
+    </script>
+</body>
+</html>
